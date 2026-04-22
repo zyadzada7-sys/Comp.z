@@ -1,0 +1,321 @@
+```html
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>تحدي خبراء الحاسوب</title>
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;700;900&family=Amiri:wght@700&display=swap" rel="stylesheet">
+    <style>
+        :root { 
+            --cyan: #00f5ff; --pink: #ff00ff; --gold: #ffd700; 
+            --green: #00ff88; --red: #ff3366; --bg: #020617;
+        }
+        * { box-sizing: border-box; font-family: 'Cairo', sans-serif; -webkit-tap-highlight-color: transparent; }
+        
+        body { 
+            background: var(--bg); margin: 0; min-height: 100vh; 
+            display: flex; align-items: center; justify-content: center; 
+            color: white; padding: 10px; overflow-y: auto;
+            transition: background 0.3s ease;
+        }
+        
+        /* تأثيرات الخلفية عند الإجابة */
+        body.correct-bg { background: radial-gradient(circle, #064e3b 0%, #020617 100%); }
+        body.wrong-bg { background: radial-gradient(circle, #7f1d1d 0%, #020617 100%); }
+
+        .main-frame { 
+            background: rgba(15, 23, 42, 0.95); border: 4px solid var(--cyan); 
+            border-radius: 30px; width: 100%; max-width: 850px; margin: auto;
+            padding: 25px; text-align: center; box-shadow: 0 0 40px rgba(0, 245, 255, 0.2); 
+            backdrop-filter: blur(15px); display: flex; flex-direction: column; position: relative;
+        }
+
+        .screen { display: none; flex-direction: column; align-items: center; width: 100%; }
+        .active-screen { display: flex !important; }
+
+        /* مدخل الاسم */
+        .name-input {
+            background: rgba(255, 255, 255, 0.1); border: 2px solid var(--cyan);
+            border-radius: 15px; padding: 15px; color: white; font-size: 1.5rem;
+            text-align: center; margin-bottom: 20px; width: 100%; max-width: 400px;
+            outline: none; transition: 0.3s;
+        }
+        .name-input:focus { border-color: var(--pink); box-shadow: 0 0 15px var(--pink); }
+
+        /* منطقة السؤال */
+        .q-card { 
+            background: rgba(0,0,0,0.5); border: 2px solid var(--pink); border-radius: 25px; 
+            padding: 20px; margin: 15px 0; width: 100%; transition: 0.3s;
+        }
+        
+        .image-box {
+            width: 100%; max-width: 450px; height: 200px; background: #000;
+            border-radius: 20px; border: 2px solid var(--cyan); margin: 0 auto 15px;
+            display: flex; align-items: center; justify-content: center; overflow: hidden; position: relative;
+        }
+        .q-img { width: 100%; height: 100%; object-fit: cover; }
+        .q-emoji { font-size: 6rem; position: absolute; filter: drop-shadow(0 0 10px var(--cyan)); }
+
+        .q-text { font-size: 1.8rem; font-weight: 900; line-height: 1.4; color: #fff; margin: 5px 0; }
+
+        .btn-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 15px; width: 100%; }
+        
+        .ans-btn { 
+            background: #1e293b; border: 3px solid var(--cyan); border-radius: 20px; 
+            padding: 18px; font-size: 1.3rem; font-weight: 700; color: white; cursor: pointer; 
+            transition: all 0.1s ease; box-shadow: 0 6px 0 #0088cc;
+        }
+        
+        .ans-btn:hover:not(:disabled) { background: var(--cyan); color: #000; transform: translateY(-3px); }
+        .ans-btn.correct { background: var(--green) !important; color: #000 !important; border-color: #fff; box-shadow: none; transform: translateY(4px); }
+        .ans-btn.wrong { background: var(--red) !important; color: #fff !important; border-color: #fff; box-shadow: none; transform: translateY(4px); }
+
+        .header { display: flex; justify-content: space-between; width: 100%; margin-bottom: 10px; align-items: center; }
+        .score-val { font-size: 1.8rem; font-weight: 900; color: var(--gold); }
+        
+        .progress-bar { width: 100%; height: 12px; background: rgba(255,255,255,0.1); border-radius: 10px; margin-bottom: 10px; overflow: hidden; }
+        .progress-fill { height: 100%; width: 0%; background: linear-gradient(90deg, var(--cyan), var(--pink)); transition: 0.3s; }
+
+        .start-btn { 
+            background: linear-gradient(45deg, var(--cyan), var(--pink)); color: white; 
+            border: none; border-radius: 50px; padding: 20px 60px; font-size: 2rem; 
+            font-weight: 900; cursor: pointer; box-shadow: 0 10px 30px rgba(0, 245, 255, 0.4); margin-top: 10px;
+        }
+
+        /* Certificate Styling */
+        #certificate-area {
+            background: white; color: #1a202c; padding: 40px; border-radius: 10px;
+            border: 15px double #c5a059; position: relative; width: 100%; max-width: 700px;
+            margin: 20px 0; background-image: radial-gradient(circle, #fff9f0 0%, #ffffff 100%);
+            box-shadow: 0 10px 40px rgba(0,0,0,0.5); display: none;
+        }
+        .cert-header { font-family: 'Amiri', serif; font-size: 3rem; color: #8e6d31; margin: 0; }
+        .cert-sub { font-size: 1.5rem; margin: 10px 0; color: #4a5568; }
+        .cert-name { font-family: 'Amiri', serif; font-size: 3.5rem; color: #2d3748; border-bottom: 2px solid #c5a059; display: inline-block; padding: 0 30px; margin: 20px 0; }
+        .cert-text { font-size: 1.4rem; color: #4a5568; line-height: 1.6; }
+        .cert-footer { display: flex; justify-content: space-between; margin-top: 40px; font-weight: bold; border-top: 1px solid #eee; padding-top: 20px; }
+
+        @keyframes heavy-shake { 0%, 100% { transform: translateX(0); } 25% { transform: translateX(-15px); } 75% { transform: translateX(15px); } }
+        .shake { animation: heavy-shake 0.3s ease; }
+
+        @media (max-width: 600px) { 
+            .cert-header { font-size: 2.2rem; }
+            .cert-name { font-size: 2.5rem; }
+        }
+        
+        @media print {
+            body * { visibility: hidden; }
+            #certificate-area, #certificate-area * { visibility: visible; }
+            #certificate-area { position: absolute; left: 0; top: 0; width: 100%; box-shadow: none; border: 5px solid #c5a059; }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="main-frame" id="game-container">
+        
+        <!-- الشاشة الافتتاحية -->
+        <div id="start-screen" class="screen active-screen">
+            <div style="font-size: 6rem; margin-bottom: 10px;">🌟</div>
+            <h1 style="font-size: 2.8rem; color: var(--cyan); margin: 0;">تحدي خبراء الحاسوب</h1>
+            <p style="font-size: 1.8rem; color: var(--gold); margin-bottom: 30px; font-weight: 900;">هل أنت مستعد لاختبار معلوماتك؟</p>
+            
+            <p style="margin-bottom: 10px; font-size: 1.2rem;">يرجى كتابة الاسم لإصدار الشهادة:</p>
+            <input type="text" id="player-name-input" class="name-input" placeholder="اسمك هنا..." maxlength="25">
+            
+            <button class="start-btn" onclick="startGame()">إبدأ التحدي الآن ⚡</button>
+        </div>
+
+        <!-- شاشة الأسئلة -->
+        <div id="quiz-screen" class="screen">
+            <div class="header">
+                <div id="q-label" style="font-weight: 900; color: var(--cyan); font-size: 1.3rem;">السؤال 1 / 15</div>
+                <div class="score-val">النقاط: <span id="current-score">0</span></div>
+            </div>
+            <div class="progress-bar"><div class="progress-fill" id="fill"></div></div>
+            <div class="q-card" id="q-card-ui">
+                <div class="image-box">
+                    <div id="q-emoji" class="q-emoji">💻</div>
+                    <img id="q-img" class="q-img" src="" alt="قطعة الحاسوب" style="display:none;">
+                </div>
+                <h2 id="q-text" class="q-text">يتم تحضير السؤال...</h2>
+            </div>
+            <div id="ans-box" class="btn-grid"></div>
+        </div>
+
+        <!-- شاشة النتيجة -->
+        <div id="result-screen" class="screen">
+            <h1 style="font-size: 2.5rem; color: var(--cyan); margin-bottom: 0;">تهانينا أيها البطل! 🎉</h1>
+            <div style="font-size: 3rem; color: var(--gold); font-weight: 900;" id="final-score-text">مجموع النقاط: 0</div>
+            
+            <!-- الشهادة -->
+            <div id="certificate-area">
+                <h2 class="cert-header">شهادة تقدير</h2>
+                <p style="color: #4a5568;">تُمنح هذه الشهادة لخبير الحاسوب:</p>
+                <div class="cert-name" id="cert-user-name">الاسم هنا</div>
+                <p class="cert-text">
+                    تقديراً لذكائه وتفوقه في اجتياز تحدي خبراء الحاسوب <br>
+                    بدرجة تميز: <strong id="cert-score">0</strong> من 150 <br>
+                    ولقب: <strong id="cert-rank">خبير</strong>
+                </p>
+                <div class="cert-footer">
+                    <span>تحت إشراف: ....................</span>
+                    <span>التاريخ: ....................</span>
+                </div>
+            </div>
+
+            <div style="display: flex; gap: 10px; margin-top: 20px; flex-wrap: wrap; justify-content: center;">
+                <button class="start-btn" onclick="shareGame()" style="background: #25D366; font-size: 1.2rem; padding: 10px 30px;">مشاركة النتيجة 📱</button>
+                <button class="start-btn" onclick="window.print()" style="background: var(--gold); color: black; font-size: 1.2rem; padding: 10px 30px;">طباعة الشهادة 🖨️</button>
+                <button class="start-btn" onclick="location.reload()" style="font-size: 1.2rem; padding: 10px 30px;">إعادة التحدي 🔄</button>
+            </div>
+        </div>
+
+    </div>
+
+    <script>
+        const originalQuestions = [
+            { q: "ما هي القطعة التي نستخدمها لكتابة أسمائنا على الحاسوب؟", opt: ["الفأرة", "لوحة المفاتيح", "السماعات", "الطابعة"], ans: 1, icon: "⌨️", img: "https://images.unsplash.com/photo-1511467687858-23d96c32e4ae?w=500" },
+            { q: "ما هو العقل الذي يفكر ويعطي الأوامر لكل أجزاء الجهاز؟", opt: ["القرص الصلب", "الذاكرة العشوائية", "المعالج", "الشاشة"], ans: 2, icon: "🧠", img: "https://images.unsplash.com/photo-1591799264318-7e6ef8ddb7ea?w=500" },
+            { q: "قطعة تمسكها بيدك وتستخدمها لتحريك السهم على الشاشة؟", opt: ["الفأرة", "الميكروفون", "ذاكرة الفلاش", "لوحة المفاتيح"], ans: 0, icon: "🖱️", img: "https://images.unsplash.com/photo-1527864550417-7fd91fc51a46?w=500" },
+            { q: "المكان الذي نحفظ فيه الصور والألعاب بشكل دائم؟", opt: ["الذاكرة العشوائية", "القرص الصلب", "مزود الطاقة", "الشاشة"], ans: 1, icon: "💾", img: "https://images.unsplash.com/photo-1531492746377-26be2477d703?w=500" },
+            { q: "لسماع صوت الأغاني أو الألعاب بوضوح، ماذا نحتاج؟", opt: ["الكاميرا", "الطابعة", "السماعات", "الماسح الضوئي"], ans: 2, icon: "🔊", img: "https://images.unsplash.com/photo-1545454675-3531b543be5d?w=500" },
+            { q: "إذا كنت تريد تسجيل صوتك أو التحدث مع أصدقائك؟", opt: ["الميكروفون", "الشاشة", "السماعة", "لوحة المفاتيح"], ans: 0, icon: "🎤", img: "https://images.unsplash.com/photo-1590602847861-f357a9332bbc?w=500" },
+            { q: "الجهاز الذي ينقل الصور من الحاسوب إلى الورق؟", opt: ["الماسح الضوئي", "الطابعة", "المعالج", "الفأرة"], ans: 1, icon: "🖨️", img: "https://images.unsplash.com/photo-1612815154858-60aa4c59eaa6?w=500" },
+            { q: "الذاكرة التي تفقد بياناتها فور انقطاع التيار الكهربائي؟", opt: ["الذاكرة العشوائية", "القرص الصلب", "ذاكرة الفلاش", "الأسطوانة"], ans: 0, icon: "⚡", img: "https://images.unsplash.com/photo-1562976540-1502c2145186?w=500" },
+            { q: "اللوحة الكبيرة التي تجمع كل قطع الحاسوب بداخلها؟", opt: ["الشاشة", "اللوحة الأم", "لوحة المفاتيح", "مزود الطاقة"], ans: 1, icon: "🧩", img: "https://images.unsplash.com/photo-1518770660439-4636190af475?w=500" },
+            { q: "جهاز يستخدم لعرض شاشة الحاسوب بحجم كبير على الحائط؟", opt: ["جهاز العرض الضوئي", "الماسح الضوئي", "الفأرة", "الذاكرة العشوائية"], ans: 0, icon: "📽️", img: "https://images.unsplash.com/photo-1535016120720-40c646bebbdc?w=500" },
+            { q: "أداة صغيرة نستخدمها لنقل الملفات بين الأجهزة المختلفة؟", opt: ["الشاشة", "ذاكرة الفلاش", "السماعات", "الكابل"], ans: 1, icon: "🔌", img: "https://images.unsplash.com/photo-1606229365485-93a3b8ee0385?w=500" },
+            { q: "شاشة الهاتف التي تتفاعل مع لمسات أصابعك؟", opt: ["شاشة عادية", "شاشة اللمس", "جهاز العرض", "الماسح"], ans: 1, icon: "📱", img: "https://images.unsplash.com/photo-1510511459019-5dee99ccddf6?w=500" },
+            { q: "الجهاز الذي يوفر لنا خدمة الإنترنت في المنزل؟", opt: ["جهاز التوجيه", "الطابعة", "السماعة", "المعالج"], ans: 0, icon: "🌐", img: "https://images.unsplash.com/photo-1544197150-b99a580bb7a8?w=500" },
+            { q: "الكاميرا التي تتيح لأصدقائك رؤيتك أثناء اتصال الفيديو؟", opt: ["السماعات", "كاميرا الويب", "الفأرة", "القرص الصلب"], ans: 1, icon: "📷", img: "https://images.unsplash.com/photo-1602143328342-463001844963?w=500" },
+            { q: "القطعة المسؤولة عن تزويد الحاسوب بالطاقة الكهربائية؟", opt: ["المعالج", "مزود الطاقة", "الذاكرة العشوائية", "الشاشة"], ans: 1, icon: "🔋", img: "https://images.unsplash.com/photo-1587202372775-e229f172b9d7?w=500" }
+        ];
+
+        let questions = [];
+        let idx = 0, score = 0, canAns = true, audioCtx, playerName = "خبير حاسوب";
+        window.speechHistory = [];
+
+        function speak(text) {
+            if (!window.speechSynthesis) return;
+            window.speechSynthesis.cancel();
+            const u = new SpeechSynthesisUtterance(text);
+            u.lang = 'ar-SA'; u.rate = 0.95; 
+            window.speechHistory.push(u);
+            setTimeout(() => window.speechSynthesis.speak(u), 50);
+        }
+
+        function playSfx(freq, dur) {
+            try {
+                if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+                if (audioCtx.state === 'suspended') audioCtx.resume();
+                const o = audioCtx.createOscillator(), g = audioCtx.createGain();
+                o.connect(g); g.connect(audioCtx.destination);
+                o.frequency.value = freq;
+                g.gain.setValueAtTime(0.1, audioCtx.currentTime);
+                g.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + dur);
+                o.start(); o.stop(audioCtx.currentTime + dur);
+            } catch(e) {}
+        }
+
+        function startGame() {
+            const nameInput = document.getElementById('player-name-input').value.trim();
+            if (nameInput) playerName = nameInput;
+
+            questions = originalQuestions.sort(() => Math.random() - 0.5);
+            document.getElementById('start-screen').classList.remove('active-screen');
+            document.getElementById('quiz-screen').classList.add('active-screen');
+            
+            speak(`مرحباً بك يا ${playerName} في تحدي خبراء الحاسوب.. استعد لبدء الاختبار`);
+            loadQuestion();
+        }
+
+        function loadQuestion() {
+            canAns = true;
+            const q = questions[idx];
+            document.getElementById('q-label').innerText = `السؤال ${idx + 1} / 15`;
+            document.getElementById('q-text').innerText = q.q;
+            document.getElementById('fill').style.width = (idx / 15 * 100) + "%";
+            
+            const img = document.getElementById('q-img');
+            const emoji = document.getElementById('q-emoji');
+            img.style.display = 'none';
+            emoji.style.display = 'block';
+            emoji.innerText = q.icon;
+            
+            img.src = q.img;
+            img.onload = () => { img.style.display = 'block'; emoji.style.display = 'none'; };
+
+            const box = document.getElementById('ans-box');
+            box.innerHTML = '';
+            q.opt.forEach((o, i) => {
+                const b = document.createElement('button');
+                b.className = 'ans-btn';
+                b.innerText = o;
+                b.onclick = () => check(i, b);
+                box.appendChild(b);
+            });
+
+            speak(q.q + " .. الخيارات المتاحة هي .. " + q.opt.join(" .. "));
+        }
+
+        function check(i, b) {
+            if (!canAns) return;
+            canAns = false;
+            const q = questions[idx];
+            const ui = document.getElementById('game-container');
+            const body = document.body;
+
+            if (i === q.ans) {
+                b.classList.add('correct');
+                body.classList.add('correct-bg');
+                score += 10;
+                document.getElementById('current-score').innerText = score;
+                playSfx(800, 0.2);
+                speak("أحسنت! إجابة صحيحة");
+            } else {
+                b.classList.add('wrong');
+                document.getElementById('ans-box').children[q.ans].classList.add('correct');
+                ui.classList.add('shake');
+                body.classList.add('wrong-bg');
+                playSfx(150, 0.3);
+                speak("للأسف، إجابة خاطئة");
+            }
+
+            setTimeout(() => {
+                ui.classList.remove('shake');
+                body.classList.remove('correct-bg', 'wrong-bg');
+                idx++;
+                if (idx < 15) loadQuestion(); else showFinal();
+            }, 650);
+        }
+
+        function shareGame() {
+            const text = `لقد أتممت "تحدي خبراء الحاسوب" بنجاح وحصلت على ${score} نقطة! 🏆\nالاسم في الشهادة: ${playerName}\nيمكنكم خوض التحدي من هنا:`;
+            const url = window.location.href;
+            if (navigator.share) {
+                navigator.share({ title: 'تحدي خبراء الحاسوب', text: text, url: url });
+            } else {
+                window.open(`https://wa.me/?text=${encodeURIComponent(text + " " + url)}`, '_blank');
+            }
+        }
+
+        function showFinal() {
+            document.getElementById('quiz-screen').classList.remove('active-screen');
+            document.getElementById('result-screen').classList.add('active-screen');
+            document.getElementById('final-score-text').innerText = `النتيجة النهائية: ${score}`;
+            document.getElementById('certificate-area').style.display = 'block';
+            
+            let rank = score >= 140 ? "خبير حاسوب أسطوري" : score >= 100 ? "مهندس تقني متميز" : "مستخدم طموح";
+            document.getElementById('cert-user-name').innerText = playerName;
+            document.getElementById('cert-score').innerText = score;
+            document.getElementById('cert-rank').innerText = rank;
+            
+            speak(`تهانينا يا ${playerName}.. نتيجتك النهائية هي ${score} نقطة.. ولقبك المستحق هو ${rank}`);
+        }
+    </script>
+</body>
+</html>
+
+```
